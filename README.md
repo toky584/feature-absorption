@@ -17,6 +17,18 @@ Accepted at the NeurIPS 2026 Education Track (Sydney, 7 December 2026).
 Paper: https://openreview.net/forum?id=b4OWft6jj5.
 Repository: https://github.com/toky584/feature-absorption.
 
+## Open in Colab
+
+Each notebook is self-contained (it carries its own copy of `absorb.py`), so
+it runs straight from the link with nothing to upload.
+
+| Notebook | What it is | Runtime | |
+|---|---|---|---|
+| `absorption_toy_student.ipynb` | CPU toy lab, learner copy (start here) | CPU, minutes | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/toky584/feature-absorption/blob/main/absorption_toy_student.ipynb) |
+| `absorption_toy_solutions.ipynb` | CPU toy lab, solutions and facilitator notes | CPU, minutes | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/toky584/feature-absorption/blob/main/absorption_toy_solutions.ipynb) |
+| `absorption_gemmascope_student.ipynb` | Gemma Scope 2 lab, learner copy | CPU for stages A-B; free T4 for C-E | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/toky584/feature-absorption/blob/main/absorption_gemmascope_student.ipynb) |
+| `absorption_gemmascope_solutions.ipynb` | Gemma Scope 2 lab, solutions and facilitator notes | CPU for stages A-B; free T4 for C-E | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/toky584/feature-absorption/blob/main/absorption_gemmascope_solutions.ipynb) |
+
 ## Compute and access, up front
 
 **The toy: free Colab CPU (or any laptop), minutes, no downloads, no
