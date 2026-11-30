@@ -1,0 +1,14 @@
+# Python byproducts
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Gemma Scope 2 SAE weights (84 MB), downloaded on first run
+precomputed/cache/
+
+# LaTeX byproducts
+*.aux
+*.log
+*.out
+*.toc

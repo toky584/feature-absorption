@@ -1,0 +1,78 @@
+{
+ "source": "https://www.neuronpedia.org (public API), model gemma-3-270m-it, source 9-gemmascope-2-res-16k",
+ "note": "Labels and statistics only; dashboard snippets are third-party corpus text and are viewed live on neuronpedia.org, never redistributed here.",
+ "retrieved": "2026-08-21",
+ "roles": {
+  "absorption_parent": [
+   3208
+  ],
+  "absorption_children": [
+   8113,
+   1142
+  ],
+  "dashboards": [
+   8484,
+   525
+  ],
+  "steering": [
+   8484,
+   1510
+  ],
+  "falsification": [
+   1510,
+   525,
+   12147
+  ]
+ },
+ "features": {
+  "3208": {
+   "index": 3208,
+   "explanation": "animal names",
+   "frac_nonzero": 0.002436463107151875,
+   "max_act": 167.4055,
+   "url": "https://www.neuronpedia.org/gemma-3-270m-it/9-gemmascope-2-res-16k/3208"
+  },
+  "8113": {
+   "index": 8113,
+   "explanation": "cats",
+   "frac_nonzero": 0.0001631792213775215,
+   "max_act": 231.9432,
+   "url": "https://www.neuronpedia.org/gemma-3-270m-it/9-gemmascope-2-res-16k/8113"
+  },
+  "1142": {
+   "index": 1142,
+   "explanation": "animals and their contexts",
+   "frac_nonzero": 0.0177560686311345,
+   "max_act": 167.3497,
+   "url": "https://www.neuronpedia.org/gemma-3-270m-it/9-gemmascope-2-res-16k/1142"
+  },
+  "8484": {
+   "index": 8484,
+   "explanation": "cooking",
+   "frac_nonzero": 0.0001124794172966464,
+   "max_act": 327.2642,
+   "url": "https://www.neuronpedia.org/gemma-3-270m-it/9-gemmascope-2-res-16k/8484"
+  },
+  "525": {
+   "index": 525,
+   "explanation": "list items or numbered lists",
+   "frac_nonzero": 0.01827214204816031,
+   "max_act": 886.3719,
+   "url": "https://www.neuronpedia.org/gemma-3-270m-it/9-gemmascope-2-res-16k/525"
+  },
+  "1510": {
+   "index": 1510,
+   "explanation": "weather and climate",
+   "frac_nonzero": 0.01088967972630361,
+   "max_act": 355.9156,
+   "url": "https://www.neuronpedia.org/gemma-3-270m-it/9-gemmascope-2-res-16k/1510"
+  },
+  "12147": {
+   "index": 12147,
+   "explanation": "what questions",
+   "frac_nonzero": 7.444019169223379e-06,
+   "max_act": 112.1978,
+   "url": "https://www.neuronpedia.org/gemma-3-270m-it/9-gemmascope-2-res-16k/12147"
+  }
+ }
+}

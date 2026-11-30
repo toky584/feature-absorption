@@ -1,0 +1,815 @@
+% Slides for "Feature Absorption" (NeurIPS 2026 Education Track).
+% Final version, revised after review (November 2026): one idea per slide,
+% a picture on most slides, every technical term defined where it first
+% appears and again in the glossary.
+%
+% Build:  tectonic slides.tex      (XeLaTeX: fonts loaded with fontspec and
+%         unicode-math; Tectonic reruns until the progress bar's page total
+%         is known). Fonts as in the AIRF workshop decks: Plus Jakarta Sans
+%         for titles, DM Sans for text (static instances in fonts/, SIL OFL,
+%         licences beside them), Fira Math for symbols (in TeX Live).
+% Needs:  slide-data.tex (generated, never typed). No external figure:
+%         every picture is drawn here from that file.
+%
+% Every number on these slides is read from slide-data.tex, which
+% build_feature_absorption.py --slide-data writes from the notebooks'
+% own cells and from precomputed/*.json. Nothing is typed by hand.
+% Content licence CC BY 4.0.
+\documentclass[10pt]{article}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+% Same faces as the AIRF Course 3 technical lecture (Western Cape round):
+% DM Sans for text, Plus Jakarta Sans ExtraBold for titles. Fira Math
+% supplies the symbols; Latin letters and digits in formulas come from
+% DM Sans, so formulas and text match.
+\defaultfontfeatures{Path=fonts/, Extension=.ttf}
+\setmainfont{DMSans}[Scale=0.9,
+  UprightFont=*-Regular, BoldFont=*-SemiBold,
+  ItalicFont=*-Italic, BoldItalicFont=*-SemiBoldItalic]
+\setsansfont{DMSans}[Scale=0.9,
+  UprightFont=*-Regular, BoldFont=*-SemiBold,
+  ItalicFont=*-Italic, BoldItalicFont=*-SemiBoldItalic]
+\newfontfamily\titleface{PlusJakartaSans}[Scale=0.9,
+  UprightFont=*-ExtraBold, BoldFont=*-ExtraBold]
+\defaultfontfeatures{}
+\setmonofont{FiraMono-Regular.otf}[Scale=0.84]
+\setmathfont{FiraMath-Regular.otf}[Scale=0.9]
+\setmathfont{DMSans-Regular.ttf}[Path=fonts/, Scale=0.9,
+  range={up/{Latin,latin,num}}]
+\setmathfont{DMSans-Italic.ttf}[Path=fonts/, Scale=0.9,
+  range={it/{Latin,latin}}]
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[paperwidth=160mm,paperheight=90mm,left=9mm,right=9mm,top=5.5mm,bottom=11.5mm,footskip=7mm]{geometry}
+\usepackage{eso-pic}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\pgfplotsset{compat=1.17}
+\usepackage[colorlinks=true,urlcolor=accent,linkcolor=accent]{hyperref}
+
+\definecolor{ink}{HTML}{1F2333}
+\definecolor{muted}{HTML}{5B6075}
+\definecolor{accent}{HTML}{4F46E5}
+\definecolor{parentc}{HTML}{5B5EEA}
+\definecolor{childc}{HTML}{14B8A6}
+\definecolor{mergec}{HTML}{F59E0B}
+\definecolor{soft}{HTML}{F3F4FD}
+\definecolor{line}{HTML}{D6D9EE}
+\definecolor{deep}{HTML}{1E1B4B}
+\definecolor{deeptext}{HTML}{C7CBF0}
+% palette (29/11/2026): deep indigo titles on white, bright indigo parent,
+% teal child, amber merge and Matryoshka; no border stripe
+
+\makeatletter
+\newcommand{\thisfoot}{}
+\newcommand{\footc}{muted}
+\newcommand{\shownumber}{\thepage}
+\def\ps@deck{\let\@mkboth\@gobbletwo
+  \def\@oddhead{}\def\@evenhead{}
+  \def\@oddfoot{\parbox[b]{0.93\textwidth}{\raggedright\color{\footc}\scriptsize\thisfoot}%
+     \hfill{\color{\footc}\scriptsize\bfseries\shownumber}}
+  \let\@evenfoot\@oddfoot}
+% page total for the progress bar, written to the .aux at the end
+\providecommand{\decktotal}{23}
+\AtEndDocument{\immediate\write\@auxout{\gdef\string\decktotal{\thepage}}}
+\makeatother
+% every page: a thin, light progress bar at the bottom;
+% the title page (page 1) gets a full deep-indigo background instead
+\AddToShipoutPictureBG{%
+  \ifnum\value{page}=1
+    \AtPageLowerLeft{\color{deep}\rule{\paperwidth}{\paperheight}}%
+  \else
+    \AtPageLowerLeft{\color{soft}\rule{\paperwidth}{0.8mm}}%
+    \AtPageLowerLeft{\color{accent!40}%
+      \rule{\dimexpr\paperwidth*\value{page}/\decktotal\relax}{0.8mm}}%
+  \fi}
+\pagestyle{deck}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\raggedright
+
+% numbers: \ecdef{name}{value} in slide-data.tex becomes \ecname
+\newcommand{\ecdef}[2]{\expandafter\gdef\csname ec#1\endcsname{#2}}
+\input{slide-data.tex}
+
+% slide furniture -------------------------------------------------------
+\newcommand{\deckpart}{}
+\newcommand{\slidetitle}[2]{%
+  \tikz[baseline=(p.base)]\node[fill=soft, text=accent, rounded corners=2.2pt,
+     inner xsep=1.8mm, inner ysep=0.8mm, font=\scriptsize\bfseries] (p)
+     {\addfontfeatures{LetterSpace=6}\MakeUppercase{\deckpart}};\\[1.2mm]
+  {\color{deep}\titleface\Large #1}\\[0.8mm]
+  \if\relax\detokenize{#2}\relax\else{\color{muted}\small #2}\\[0.9mm]\fi
+  {\color{accent}\rule{16mm}{1.4pt}}\par\vspace*{\stretch{1}}}
+\newcommand{\srcnote}[1]{\par\vspace*{\stretch{1.5}}\gdef\thisfoot{#1}}
+\newcommand{\term}[1]{\textbf{\color{accent}#1}}
+\newcommand{\twocol}[4]{% widths (fractions of \textwidth), left, right
+  \begin{minipage}[c]{#1\textwidth}\raggedright #3\end{minipage}\hfill
+  \begin{minipage}[c]{#2\textwidth}\raggedright #4\end{minipage}}
+\tikzset{
+  box/.style={draw=line, fill=soft, rounded corners=3pt, inner sep=2.2mm,
+              align=center, font=\small},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.9pt, draw=muted},
+  lab/.style={font=\scriptsize, text=muted},
+}
+\pgfplotsset{
+  deck/.style={
+    axis lines=left, axis line style={draw=muted},
+    tick style={draw=muted}, tick label style={font=\scriptsize, text=muted},
+    label style={font=\scriptsize, text=ink},
+    legend style={font=\scriptsize, draw=none, fill=none},
+    ymajorgrids, grid style={draw=line, line width=0.3pt},
+  }}
+
+\begin{document}\color{ink}
+
+% ---- 1 ---- title
+\renewcommand{\footc}{deeptext}\renewcommand{\shownumber}{}
+\begin{tikzpicture}[remember picture, overlay]
+  % motif: the parent concept (indigo) with its child (teal) absorbed inside
+  \coordinate (m) at ($(current page.east)+(-27mm,6mm)$);
+  \fill[parentc, opacity=0.22] (m) circle (19mm);
+  \draw[parentc!70!white, line width=1.2pt] (m) circle (19mm);
+  \fill[childc, opacity=0.55] ($(m)+(5mm,-4mm)$) circle (7.5mm);
+  \draw[childc!60!white, line width=1pt] ($(m)+(5mm,-4mm)$) circle (7.5mm);
+  \node[font=\scriptsize\bfseries, text=white] at ($(m)+(-4mm,12mm)$) {parent};
+  \node[font=\scriptsize\bfseries, text=white] at ($(m)+(5mm,-4mm)$) {child};
+\end{tikzpicture}\par\vspace*{12mm}
+{\color{white}\titleface\fontsize{28}{32}\selectfont Feature absorption}\\[4mm]
+{\color{white}\Large Why a clean-looking sparse-autoencoder latent\\[1mm]
+is an unreliable classifier}\\[4mm]
+{\color{childc}\rule{22mm}{1.6pt}}\\[4mm]
+{\color{white}\bfseries Toky Iriana Rajaofera \quad and \quad Maharavosoaniaina Mari-Mar Rakotonirainy}\\[1mm]
+{\color{deeptext}AIMS, South Africa}
+\srcnote{}
+\newpage
+\renewcommand{\footc}{muted}\renewcommand{\shownumber}{\thepage}
+
+% ---- 2 ---- roadmap
+\renewcommand{\deckpart}{Overview}
+\slidetitle{The lesson in four parts}
+{}
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \tikzset{stepbox/.style={box, align=left}}
+  \newcommand{\partc}[2]{\parbox[t][15mm][t]{27mm}{\raggedright\textbf{#1}\\[1mm] #2}}
+  \node[stepbox] (a) {\partc{1. Background}{How a model stores concepts.}};
+  \node[stepbox, right=of a] (b) {\partc{2. The mechanism}{Why a general unit goes silent.}};
+  \node[stepbox, right=of b] (c) {\partc{3. Measure it}{A small model where we know the truth.}};
+  \node[stepbox, right=of c] (d) {\partc{4. A real model}{The same test on Gemma.}};
+  \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+\end{tikzpicture}
+\end{center}
+\vspace{3mm}
+\textbf{Then you practise:} a worksheet on paper and two notebooks (a toy
+model on any computer, a real model on a free Colab).\\[2mm]
+\textbf{At the end you can:} explain absorption, measure it, and test a
+latent's name yourself.
+\srcnote{Assumed: vectors, dot products, and what training a neural network means. Glossary on slide 22.}
+\newpage
+
+% ---- 3 ---- why it matters
+\renewcommand{\deckpart}{Why this matters}
+\slidetitle{We give names to the parts of a model. Can we trust the names?}
+{}
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+  \node[box] (m) {language\\model};
+  \node[box, right=of m] (a) {its internal\\activity};
+  \node[box, right=of a] (s) {split into thousands\\of units (\emph{latents})};
+  \node[box, right=of s, draw=accent, line width=0.9pt] (n) {each unit gets a name:\\
+     ``animal names'', ``cats''};
+  \draw[arr] (m) -- (a); \draw[arr] (a) -- (s); \draw[arr] (s) -- (n);
+  \node[box, below=9mm of s, xshift=-24mm] (u1) {explain why the model\\gave an answer};
+  \node[box, right=5mm of u1] (u2) {look for unwanted\\behaviour};
+  \node[box, right=5mm of u2] (u3) {steer what the\\model writes};
+  \draw[arr] (n.south) |- ($(u2.north)+(0,4mm)$) -- (u2.north);
+  \draw[arr] ($(u2.north)+(0,4mm)$) -| (u1.north);
+  \draw[arr] ($(u2.north)+(0,4mm)$) -| (u3.north);
+\end{tikzpicture}
+\end{center}
+\vspace{2mm}
+All three uses assume that a unit named ``animal names'' responds to
+\emph{every} animal name. This lesson shows a case where it does not, and
+where the usual checks do not reveal the problem.
+\srcnote{The failure is called \emph{feature absorption} (Chanin et al., NeurIPS 2025, oral).}
+\newpage
+
+% ---- 4 ---- superposition
+\renewcommand{\deckpart}{Part 1 of 4 \quad Background}
+\slidetitle{A model stores more concepts than it has dimensions}
+{}
+\twocol{0.36}{0.60}{%
+\begin{tikzpicture}[scale=1.0]
+  \draw[line] (0,0) circle (17mm);
+  \foreach \ang/\c in {10/parentc, 62/childc, 118/mergec, 171/muted, 228/parentc, 289/childc, 337/mergec}
+    \draw[-{Stealth[length=2mm]}, line width=1pt, \c] (0,0) -- (\ang:17mm);
+  \node[lab] at (0,-21mm) {7 concepts in 2 dimensions};
+\end{tikzpicture}}{%
+\begin{enumerate}\setlength{\itemsep}{1.6mm}\small
+\item One layer of a model is a list of $d$ numbers. The model needs far
+  more than $d$ concepts.
+\item So concepts cannot have one neuron each. Each concept is stored as a
+  \term{direction} in the $d$-dimensional space, and the directions overlap
+  a little.
+\item A little is enough: in \ectoyd{} dimensions, the cosine of two random
+  directions averages 0, and its size averages only about \ecmeancos{}
+  (it shrinks like $1/\sqrt{d}$).
+\item The overlap does little harm because only a few concepts are present
+  in any one input. This arrangement is called \term{superposition}.
+\end{enumerate}}
+\srcnote{Elhage et al., \emph{Toy Models of Superposition}, 2022,
+\href{https://arxiv.org/abs/2209.10652}{arXiv:2209.10652}.}
+\newpage
+
+% ---- 5 ---- SAE
+\slidetitle{A sparse autoencoder reads the directions back}
+{}
+\begin{center}
+\begin{tikzpicture}[node distance=17mm]
+  \node[box] (x) {activation $x$\\{\scriptsize $d$ numbers}};
+  \node[box, right=of x, minimum height=12mm] (f) {%
+     \begin{tikzpicture}[x=2.1mm,y=1mm]
+       \foreach \i/\h in {1/0,2/0,3/7,4/0,5/0,6/0,7/3,8/0,9/0,10/0,11/5,12/0,13/0,14/0}
+         {\draw[line] (\i,0) rectangle +(0.8,8);
+          \fill[accent] (\i,0) rectangle +(0.8,\h);}
+     \end{tikzpicture}\\{\scriptsize latents $f$: many, almost all zero}};
+  \node[box, right=of f] (xh) {rebuilt $\hat x$\\{\scriptsize $d$ numbers}};
+  \draw[arr] (x) -- node[above, lab] {encoder} (f);
+  \draw[arr] (f) -- node[above, lab] {decoder} (xh);
+\end{tikzpicture}
+\end{center}
+\vspace{1mm}
+A \term{sparse autoencoder} (SAE) rewrites each activation as a sum of a
+few entries from a learned dictionary of directions. One dictionary entry
+is one \term{latent}. Training has two aims that pull against each other:
+\[
+\underbrace{\lVert x - \hat x \rVert^2}_{\text{rebuild $x$ accurately}}
+\;+\;
+\underbrace{\lambda \textstyle\sum_i f_i}_{\text{use as little activation as possible}}
+\]
+The number $\lambda$ is the \emph{price} of each unit of activation. Keep
+this price in mind: it causes everything that follows.
+\srcnote{Bricken et al., \emph{Towards Monosemanticity}, 2023.}
+\newpage
+
+% ---- 6 ---- dashboard
+\slidetitle{How people name a latent: the top-activation dashboard}
+{}
+\twocol{0.50}{0.46}{%
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[line, fill=white, rounded corners=1.5pt] (0,0) rectangle (72,44);
+  \fill[soft] (0,37) rectangle (72,44);
+  \node[anchor=west, font=\scriptsize\bfseries] at (1.5,40.5) {latent 3208};
+  \node[anchor=east, font=\scriptsize, text=muted] at (70.5,40.5) {name: ``animal names''};
+  \foreach \y/\w/\pre/\tok/\post in {
+     31/26/{the farmer led the }/{horse}/{ to water},
+     25/23/{a }/{sparrow}/{ landed on the wall},
+     19/20/{we saw a }/{giraffe}/{ at the park},
+     13/17/{the }/{dolphin}/{ swam beside us},
+     7/15/{an old }/{tortoise}/{ crossed the road}}
+   {\node[anchor=west, font=\scriptsize] at (1.5,\y)
+       {\pre\colorbox{parentc!25}{\strut\tok}\post};
+    \fill[parentc] (72-2-\w*0.55,\y-1.4) rectangle (70,\y+1.4);}
+  \node[anchor=west, font=\scriptsize, text=muted] at (1.5,2.3) {\dots\ the strongest inputs only};
+\end{tikzpicture}\\[1mm]
+{\color{muted}\scriptsize Drawn illustration with invented sentences, not a
+real dashboard.}}{%
+\small
+A \term{top-activation dashboard} lists the inputs on which one latent
+fires most strongly.\\[2mm]
+A person reads the list and writes a name. When a language model writes
+the name, this is called \term{auto-interp} (automatic interpretation).\\[2mm]
+\textbf{What to notice:} the dashboard only shows inputs where the latent
+\emph{fires}. It says nothing about inputs where the latent should fire
+and stays silent.}
+\srcnote{Real dashboards for every latent used in this lesson are public at
+\href{https://www.neuronpedia.org/gemma-3-270m-it}{neuronpedia.org/gemma-3-270m-it}.}
+\newpage
+
+% ---- 7 ---- soft thresholding
+\slidetitle{What the price $\lambda$ does to one latent}
+{}
+\twocol{0.44}{0.52}{%
+\begin{tikzpicture}
+\begin{axis}[deck, width=62mm, height=48mm, xmin=0, xmax=2, ymin=0, ymax=2,
+   xlabel={activation needed to rebuild exactly ($a$)},
+   ylabel={activation the latent learns ($f$)},
+   xtick={0,0.5}, xticklabels={0,$\lambda/2$}, ytick={0}, ymajorgrids=false,
+   clip=false]
+  \addplot[muted, dashed, domain=0:2] {x};
+  \addplot[accent, line width=1.6pt, domain=0:0.5] {0};
+  \addplot[accent, line width=1.6pt, domain=0.5:2] {x-0.5};
+  \draw[{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}, mergec, line width=0.8pt]
+     (axis cs:1.2,0.7) -- (axis cs:1.2,1.2);
+  \node[font=\scriptsize, text=mergec!62!black, anchor=south east] at (axis cs:1.17,1.2) {shrunk by $\lambda/2$};
+  \node[font=\scriptsize, text=muted, anchor=north west, align=left] at (axis cs:0.03,2.05)
+     {dashed: no price\\[-0.5mm]\color{accent}indigo: with the price $\lambda$};
+  \node[font=\scriptsize, text=accent, anchor=south] at (axis cs:0.27,0.1) {off};
+\end{axis}
+\end{tikzpicture}}{%
+\small
+Take one latent and one input. Call $a$ the activation that would rebuild
+the input exactly. Minimising $(a - f)^2 + \lambda f$ gives
+\[ f = \max\!\left(0,\; a - \tfrac{\lambda}{2}\right). \]
+\begin{itemize}\setlength{\itemsep}{1mm}
+\item If $a$ is below $\lambda/2$, the latent is switched \textbf{off}.
+\item If it is above, the latent stays on but is smaller than it should
+  be by $\lambda/2$. This loss is called \term{shrinkage}.
+\end{itemize}
+\vspace{1mm}
+Either way the training objective prefers \emph{less total activation}.}
+\srcnote{Newer SAEs (top-$k$, JumpReLU) remove the shrinkage but still prefer fewer active latents.}
+\newpage
+
+% ---- 8 ---- parent and child
+\renewcommand{\deckpart}{Part 2 of 4 \quad The mechanism}
+\slidetitle{Some concepts contain others: parent and child}
+{}
+\twocol{0.46}{0.50}{%
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \draw[parentc, line width=1.2pt, fill=parentc!8] (0,0) ellipse (31 and 19);
+  \node[font=\small\bfseries, text=parentc] at (0,14.5) {parent: starts with S};
+  \draw[childc, line width=1.2pt, fill=childc!15] (-13,-3) ellipse (10 and 6.5);
+  \node[font=\scriptsize, text=childc!70!black, align=center] at (-13,-3) {child:\\``short''};
+  \draw[childc, line width=1.2pt, fill=childc!15] (11,-5) ellipse (10 and 6.5);
+  \node[font=\scriptsize, text=childc!70!black, align=center] at (11,-5) {child:\\``snake''};
+  \node[font=\scriptsize, text=muted] at (1,6) {sun \quad seven \quad stone};
+\end{tikzpicture}}{%
+\small
+The word \emph{short} starts with S. A cat is an animal.\\[2mm]
+We call the general concept the \term{parent} and the specific one the
+\term{child}.\\[2mm]
+\textbf{The one fact that matters:} whenever the child is present, the
+parent is present too. The two always arrive together.\\[2mm]
+A model that stores both needs, for the word \emph{short}, the direction
+for ``short'' \emph{and} the direction for ``starts with S''.}
+\srcnote{``Starts with S'' and \emph{short} is the example measured in
+Chanin et al., NeurIPS 2025.}
+\newpage
+
+% ---- 9 ---- the cost comparison
+\slidetitle{Two ways to rebuild a child input. One is cheaper.}
+{}
+\begin{minipage}[c]{0.66\textwidth}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  % option A
+  \node[font=\small\bfseries, anchor=west, inner sep=0] at (0,31) {Honest: two latents fire};
+  \fill[parentc] (0,19) rectangle (27,25); \node[font=\scriptsize, text=white] at (13.5,22) {parent latent: 1};
+  \fill[childc]  (0,11) rectangle (27,17); \node[font=\scriptsize\bfseries, text=ink] at (13.5,14) {child latent: 1};
+  \node[font=\small, anchor=west, inner sep=0] at (0,5) {total activation $= 2$};
+  \node[font=\small, anchor=west, inner sep=0] at (0,0) {cost $= 2\,\lambda$};
+  % option B
+  \node[font=\small\bfseries, anchor=west, inner sep=0] at (47,31) {Merged: one latent fires};
+  \fill[mergec] (47,15) rectangle (85.2,21);
+  \node[font=\scriptsize\bfseries, text=ink] at (66.1,18) {child latent holds both: $\sqrt{2}$};
+  \node[font=\small, anchor=west, inner sep=0] at (47,5) {total activation $= \sqrt{2} \approx 1.41$};
+  \node[font=\small, anchor=west, inner sep=0] at (47,0) {cost $\approx 1.41\,\lambda$};
+  \draw[line, line width=0.6pt] (41,-2) -- (41,33);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.31\textwidth}\raggedright\small
+Both rebuild the input \textbf{exactly}.\\[2mm]
+The merged option saves $(2-\sqrt{2})\,\lambda \approx 0.59\,\lambda$ on
+\emph{every} child input.\\[2mm]
+Training takes the saving.
+\end{minipage}\\[4mm]
+The merged child latent now points along ``child plus parent''. For the
+merge to be exact, the parent latent must stay \textbf{silent} on that
+child's inputs, and training teaches it to.
+\srcnote{Assumes two directions of length 1 at right angles. In the toy model they are only \emph{nearly} at right angles.}
+\newpage
+
+% ---- 10 ---- geometry
+\slidetitle{The same thing as a picture of directions}
+{}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=0.88mm]
+  % left panel
+  \draw[line, fill=soft!45, rounded corners=1.5pt] (0,0) rectangle (62,34);
+  \node[font=\small\bfseries, anchor=south west, inner sep=0] at (0,35.5) {The truth};
+  \draw[-{Stealth[length=2.6mm]}, line width=1.5pt, parentc] (10,8) -- (32,8);
+  \draw[-{Stealth[length=2.6mm]}, line width=1.5pt, childc] (10,8) -- (10,30);
+  \node[font=\scriptsize, text=parentc, anchor=north] at (21,7) {parent direction};
+  \node[font=\scriptsize, text=childc!68!black, anchor=south west, rotate=90] at (8.5,9) {child direction};
+  \draw[muted, dotted, line width=0.8pt] (32,8) -- (32,30) -- (10,30);
+  \fill[ink] (32,30) circle (0.9);
+  \node[font=\scriptsize, anchor=west, align=left] at (34,27) {a child input\\= parent + child};
+  % right panel
+  \draw[line, fill=soft!45, rounded corners=1.5pt] (76,0) rectangle (142,34);
+  \node[font=\small\bfseries, anchor=south west, inner sep=0] at (76,35.5) {What the SAE learns};
+  \draw[-{Stealth[length=2.6mm]}, line width=1.5pt, mergec] (86,8) -- (108,30);
+  \draw[-{Stealth[length=2.6mm]}, line width=1.5pt, parentc, dashed] (86,8) -- (108,8);
+  \fill[ink] (108,30) circle (0.9);
+  \node[font=\scriptsize, text=mergec!62!black, anchor=west, align=left] at (110,27) {child latent:\\child + parent};
+  \node[font=\scriptsize, text=parentc, anchor=north west, align=left] at (86,7) {parent latent: silent for this child};
+  \draw[arr] (64,17) -- (74,17);
+  \node[lab, anchor=south] at (69,18) {training};
+\end{tikzpicture}
+\end{center}
+\small
+\textbf{Left:} a child input needs both directions. \textbf{Right:} the
+child latent has turned towards the parent (it has \term{absorbed} the
+parent direction), and the parent latent is now ``parent, \emph{except}
+when this child is present''.
+\srcnote{This is \term{feature absorption}: a general latent stops firing on some of its own examples.}
+\newpage
+
+% ---- 11 ---- toy setup
+\renewcommand{\deckpart}{Part 3 of 4 \quad Measure it}
+\slidetitle{A small model where we know the truth}
+{}
+\twocol{0.50}{0.46}{%
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[box, fill=parentc!12, draw=parentc] (p) at (36,30) {1 parent};
+  \foreach \i/\x in {1/9,2/27,3/45,4/63}
+    {\node[box, fill=childc!14, draw=childc] (c\i) at (\x,15) {child \i};
+     \draw[arr] (p) -- (c\i);}
+  \node[box, text width=62mm] at (36,2) {\ecnbackground{} unrelated background concepts};
+  \node[lab] at (36,-7) {\ectoymfeat{} concepts stored in \ectoyd{} dimensions};
+\end{tikzpicture}}{%
+\small
+We \emph{plant} \ectoymfeat{} concepts ourselves, so we know for every
+input which concepts are present.\\[2mm]
+We train an SAE with \ectoylatents{} latents on it. It takes seconds on a
+laptop CPU.\\[2mm]
+Then we find the latent that best matches the parent and ask one
+question:\\[1mm]
+\textbf{when the parent is present, how often does this latent fire?}\\[1mm]
+That fraction is the latent's \term{recall}.}
+\srcnote{A simplification: concepts here are either off or fully on. In real models absorption comes in degrees.}
+\newpage
+
+% ---- 12 ---- firing pattern
+\slidetitle{The parent latent goes silent, child by child}
+{}
+\twocol{0.54}{0.42}{%
+\begin{tikzpicture}
+\begin{axis}[deck, width=76mm, height=48mm, ybar, bar width=8mm,
+   ymin=0, ymax=1.08, xmin=0.4, xmax=4.6, xtick={1,2,3,4},
+   xticklabels={child 1, child 2, child 3, child 4},
+   ylabel={recall of the parent latent},
+   nodes near coords, nodes near coords style={font=\scriptsize, text=ink},
+   point meta=y, every node near coord/.append style={/pgf/number format/.cd, fixed, precision=2, zerofill},
+   clip=false]
+  \addplot[fill=parentc, draw=none] table[x=child, y=vanilla] {\ectoyrecall};
+  \draw[ink, dashed, line width=0.8pt] (axis cs:0.4,\ecralone) -- (axis cs:3.45,\ecralone);
+  \node[font=\scriptsize, anchor=south west] at (axis cs:0.45,\ecralone)
+     {no child present: \ecralone};
+\end{axis}
+\end{tikzpicture}}{%
+\small
+With no child present, the parent latent finds the parent
+\textbf{\ecralone} of the time (dashed line).\\[2mm]
+With child 1, 2 or 3 present it almost never fires.
+With child 4 it fires \ecrchildD{} of the time.\\[2mm]
+The gaps follow no rule a reader could guess from the latent's name. They
+depend on which children absorbed the parent during training.}
+\srcnote{Each bar: share of the inputs with the parent and that child on which the parent latent fires. Seed \ecseed.}
+\newpage
+
+% ---- 13 ---- dashboard vs population
+\slidetitle{Why the dashboard still looks clean}
+{}
+\newcommand{\dotgrid}[2]{% #1 = number of coloured dots out of 100, #2 = colour
+\begin{tikzpicture}[x=3.1mm,y=3.1mm]
+  \foreach \k in {0,...,99}{
+    \pgfmathtruncatemacro{\cx}{mod(\k,10)}
+    \pgfmathtruncatemacro{\cy}{\k/10}
+    \ifnum\k<#1 \fill[#2] (\cx,-\cy) circle (1.05mm);
+    \else \fill[line] (\cx,-\cy) circle (1.05mm);\fi}
+\end{tikzpicture}}
+\begin{minipage}[c]{0.28\textwidth}\centering
+\dotgrid{\ecbaserate}{childc}\\[1.5mm]
+{\small\textbf{All inputs with the parent}}\\
+{\scriptsize\color{muted}100 inputs drawn at the true rate}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.28\textwidth}\centering
+\dotgrid{\ecdash}{childc}\\[1.5mm]
+{\small\textbf{The latent's top 100}}\\
+{\scriptsize\color{muted}what its dashboard shows}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.36\textwidth}\raggedright\small
+{\color{childc}\rule{2.2mm}{2.2mm}} = an input that contains a child\\[3mm]
+In the data, \textbf{\ecbaserate\%} of the inputs with the parent also
+contain a child.\\[2mm]
+In the latent's dashboard, only \textbf{\ecdash\%} do.\\[2mm]
+The dashboard samples where the latent \emph{fires}. Absorption happens
+where it is \emph{silent}. So the dashboard looks clean exactly because
+the latent is broken.
+\end{minipage}
+\srcnote{What does reveal it: labelled examples, checked where the latent is silent.}
+\newpage
+
+% ---- 14 ---- metrics
+\slidetitle{The standard quality scores do not see it either}
+{}
+\twocol{0.52}{0.44}{%
+\begin{tikzpicture}
+\begin{axis}[deck, width=74mm, height=46mm,
+   xlabel={$L_0$: latents active per input (fewer is sparser)},
+   ylabel={reconstruction error},
+   scaled y ticks=false, yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+   ymin=0, ymax=0.056, xmin=2.5, xmax=6.9, clip=false]
+  \addplot[muted, line width=1pt, mark=*, mark options={fill=parentc, draw=parentc},
+     nodes near coords, point meta=explicit,
+     nodes near coords style={font=\scriptsize, text=parentc, anchor=south west,
+        /pgf/number format/.cd, fixed, precision=2, zerofill}]
+     table[x=lzero, y=mse, meta=meanchild] {\ecsweep};
+\end{axis}
+\end{tikzpicture}\\[-1mm]
+{\color{parentc}\scriptsize Indigo numbers: mean recall of the parent latent
+when a child is present.}}{%
+\small
+SAEs are usually judged by two scores:
+\begin{itemize}\setlength{\itemsep}{0.8mm}
+\item \term{$L_0$}: how many latents are active per input;
+\item \textbf{reconstruction error}: how far $\hat x$ is from $x$.
+\end{itemize}
+\vspace{1mm}
+Each point is one SAE trained with a different price $\lambda$.\\[2mm]
+Along it, the recall on child inputs falls from about one half to zero.
+Nothing in the two scores shows this.\\[2mm]
+The scores tell us the dictionary \emph{stores} the activations. They do
+not tell us what a latent \emph{means}.}
+\srcnote{Toy model, four values of $\lambda$ from 0.03 to 0.24, seed \ecseed.}
+\newpage
+
+% ---- 15 ---- Matryoshka
+\slidetitle{A partial fix: Matryoshka training}
+{}
+\twocol{0.52}{0.44}{%
+\begin{tikzpicture}
+\begin{axis}[deck, width=75mm, height=47mm, ybar=1pt, bar width=5mm,
+   ymin=0, ymax=1.3, ytick={0,0.5,1}, xmin=0.4, xmax=4.6, xtick={1,2,3,4},
+   xticklabels={child 1, child 2, child 3, child 4},
+   ylabel={recall of the parent latent},
+   legend pos=north west, legend columns=2, legend cell align=left,
+   legend image code/.code={\fill[#1] (0mm,-1mm) rectangle (3mm,1.6mm);}]
+  \addplot[fill=parentc, draw=none] table[x=child, y=vanilla] {\ectoyrecall};
+  \addplot[fill=mergec, draw=none] table[x=child, y=matryoshka] {\ectoyrecall};
+  \legend{standard SAE\quad, Matryoshka SAE}
+\end{axis}
+\end{tikzpicture}}{%
+\small
+\textbf{Idea.} Require the first few latents to rebuild the input by
+themselves, then the first few more, and so on, like nested dolls. A
+general concept must then sit in an early latent. It can no longer hide
+inside a later, specific one.\\[2mm]
+\setlength{\tabcolsep}{3pt}\begin{tabular}{@{}lcc@{}}
+\toprule
+ & standard & Matryoshka \\
+\midrule
+mean recall with a child & \ecmeanchild & \textbf{\ecmatmean} \\
+worst child & \ecminchild & \ecmatmin \\
+reconstruction error & \ecmsev & \ecmsem \\
+\bottomrule
+\end{tabular}\\[2mm]
+\textbf{Reduced, not removed, and not free:} the error rises.}
+\srcnote{Bussmann et al., \emph{Matryoshka SAEs}, ICML 2025. A second cost, \term{hedging}: Chanin et al. Both are on slide 23.}
+\newpage
+
+% ---- 16 ---- real SAE
+\renewcommand{\deckpart}{Part 4 of 4 \quad A real model}
+\slidetitle{A real SAE that anyone can open}
+{}
+\twocol{0.52}{0.44}{%
+\small
+\textbf{Gemma Scope 2} (Google DeepMind, December 2025) is a public set of
+SAEs trained on the Gemma 3 language models.
+\begin{itemize}\setlength{\itemsep}{1.2mm}
+\item The SAE weights are open (CC BY 4.0) and need no account. Only the
+  language model itself asks you to accept a licence.
+\item We use one SAE: layer 9 of the smallest Gemma 3 model,
+  \ecnlat{} latents, a single \ecparamsmb{} MB file.
+\item It was trained with a Matryoshka objective, to reduce absorption.
+\end{itemize}}{%
+\begin{tikzpicture}
+\begin{axis}[deck, width=56mm, height=34mm, xmin=0, xmax=2, ymin=0, ymax=2,
+   xtick={0.8}, xticklabels={$\theta$}, ytick={0}, ymajorgrids=false,
+   xlabel={input to the latent}, ylabel={output}, clip=false]
+  \addplot[accent, line width=1.6pt, domain=0:0.8] {0};
+  \addplot[accent, line width=1.6pt, domain=0.8:2] {x};
+  \draw[accent, dotted, line width=1pt] (axis cs:0.8,0) -- (axis cs:0.8,0.8);
+\end{axis}
+\end{tikzpicture}\\[1mm]
+{\small \term{JumpReLU}: each latent has its own threshold $\theta$. Below
+it the output is zero. Above it the input passes through unchanged, so
+there is no shrinkage.}}
+\srcnote{\href{https://huggingface.co/google/gemma-scope-2-270m-it}{huggingface.co/google/gemma-scope-2-270m-it}.
+Dashboards: \href{https://www.neuronpedia.org/gemma-3-270m-it}{neuronpedia.org/gemma-3-270m-it}.}
+\newpage
+
+% ---- 17 ---- encoder vs decoder
+\slidetitle{Each latent has two directions, and they differ}
+{}
+\twocol{0.52}{0.44}{%
+\begin{tikzpicture}
+\begin{axis}[deck, width=75mm, height=47mm, ybar interval, xmin=-0.2, xmax=1,
+   ymin=0, xtick={-0.2,0,0.2,0.4,0.6,0.8,1}, scaled y ticks=false,
+   xlabel={cosine between encoder and decoder directions},
+   ylabel={number of latents}, clip=false]
+  \addplot[fill=parentc!75, draw=white, line width=0.1pt] table[x=left, y=count] {\eccoshist};
+  \draw[mergec, line width=1pt, dashed] (axis cs:\eccosmed,0) -- (axis cs:\eccosmed,1650);
+  \node[font=\scriptsize, text=mergec!62!black, anchor=south] at (axis cs:\eccosmed,1650) {median \eccosmed};
+  \draw[ink, line width=0.8pt] (axis cs:1,0) -- (axis cs:1,1100);
+  \node[font=\scriptsize, anchor=south east, align=right] at (axis cs:1,1100) {identical\\directions};
+\end{axis}
+\end{tikzpicture}}{%
+\small
+\begin{itemize}\setlength{\itemsep}{1.5mm}
+\item The \term{encoder} direction \emph{detects}: it decides whether the
+  latent fires.
+\item The \term{decoder} direction \emph{writes}: it is what the latent
+  adds back to the model.
+\end{itemize}
+\vspace{1mm}
+If the two were the same, every cosine would be 1. In this SAE the median
+is \eccosmed, and \ecfrachalf\% of latents are below 0.5.\\[2mm]
+\textbf{Consequence:} to push a model towards a concept, add the decoder
+direction, not the encoder direction.}
+\srcnote{All \ecnlat{} latents of the layer 9 SAE, computed from the weights file alone, on a CPU.}
+\newpage
+
+% ---- 18 ---- real parent/child
+\slidetitle{Testing a real parent and child}
+{}
+\twocol{0.50}{0.46}{%
+\small
+Two latents found by searching the public names:\\[1mm]
+\textbf{3208} ``animal names'' (parent) \quad \textbf{8113} ``cats'' (child)\\[2mm]
+Prediction written \emph{before} running: on cat sentences, 3208 fires
+less and 8113 fires strongly.\\[2mm]
+\begin{tabular}{@{}lcc@{}}
+\toprule
+sentences & 3208 fired & 8113 fired \\
+\midrule
+other animals (\ecanimalsn) & \ecanimalsfired{} of \ecanimalsn & 0 \\
+cats (\eccatsn) & \textbf{\eccatsfired{} of \eccatsn} & 0 \\
+no animal (\ecctrln) & \ecctrlfired{} of \ecctrln & 0 \\
+\bottomrule
+\end{tabular}}{%
+\small
+\textbf{What we found.}
+\begin{itemize}\setlength{\itemsep}{1.2mm}
+\item ``animal names'' missed half of the cat sentences: a gap on one
+  child, as in the toy.
+\item ``cats'' fired on none of the \ecprobesn{} sentences. Its name
+  failed.
+\item ``animal names'' fired once with no animal present.
+\end{itemize}
+\vspace{1mm}
+Both names needed correcting. This is \ecprobesn{} sentences and two
+latents: an illustration, not a measurement of how common absorption is.}
+\srcnote{Gemma 3 270M, layer 9 SAE, free Colab T4, \ecgdate. ``Fired'': the activation passed the latent's threshold.}
+\newpage
+
+% ---- 19 ---- delta loss and steering
+\slidetitle{Two checks that use the model itself}
+{}
+\twocol{0.47}{0.49}{%
+\small
+\textbf{\term{Delta-loss}: does the SAE keep what the model needs?}\\[1mm]
+Replace the layer's activation by the SAE's rebuilt version and see how
+much worse the model predicts the next word.\\[1.5mm]
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[line] (0,0) rectangle (50.0,4);  \node[font=\scriptsize, anchor=west] at (51,2) {\ecdlbase{} original};
+  \fill[mergec!80] (0,-6) rectangle (51.7,-2); \node[font=\scriptsize, anchor=west] at (52.7,-4) {\ecdlspliced{} with SAE};
+\end{tikzpicture}\\[1.5mm]
+A small rise (+\ecdlinc). It shows the SAE stores the information. Like
+$L_0$, it says nothing about what a latent means.}{%
+\small
+\textbf{\term{Steering}: does the latent do what its name says?}\\[1mm]
+Add the latent's decoder direction to the model, with strength $\alpha$,
+and read what the model writes.
+\begin{itemize}\setlength{\itemsep}{0.8mm}
+\item $\alpha = \ecalphaok$: the text moves to the latent's topic.
+\item $\alpha \ge \ecalphabadlo$: the text falls apart.
+\end{itemize}
+\vspace{0.5mm}
+We use steering to check a name, not to control a model: published
+comparisons find that simple methods steer and classify as well as SAEs
+or better.}
+\srcnote{Wu et al., \emph{AxBench}, ICML 2025; Kantamneni et al., \emph{Are Sparse Autoencoders Useful?}, ICML 2025. Loss in nats per token.}
+\newpage
+
+% ---- 20 ---- the exercise
+\slidetitle{Your task: try to prove a latent's name wrong}
+{}
+\begin{center}
+\begin{tikzpicture}[node distance=3mm]
+  \tikzset{stepbox/.style={box, align=left, font=\scriptsize}}
+  % top-aligned, no hyphenation: each step reads as a short card
+  \newcommand{\stepc}[2]{\parbox[t][24mm][t]{21.8mm}{\raggedright
+     \hyphenpenalty=10000\exhyphenpenalty=10000
+     {\small\bfseries #1}\\[1mm] #2}}
+  \node[stepbox] (a) {\stepc{1. Pick}{ a latent, from our list or
+     from a search on Neuronpedia.}};
+  \node[stepbox, right=of a] (b) {\stepc{2. State}{ what you think
+     it detects, in one sentence that could turn out false.}};
+  \node[stepbox, right=of b] (c) {\stepc{3. Predict}{ three inputs:
+     include the concept in an unusual form, and the usual form without the
+     concept.}};
+  \node[stepbox, right=of c] (d) {\stepc{4. Test}{ in the notebook,
+     or in Neuronpedia's test box with no code.}};
+  \node[stepbox, right=of d, draw=accent, line width=0.9pt] (e) {\stepc{5. Report}{
+     what happened and how many inputs you tried.}};
+  \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e);
+\end{tikzpicture}
+\end{center}
+\vspace{2mm}
+\small
+Step 3 is where absorption shows up: it hides in the unusual forms of a
+concept. A name that you manage to prove wrong is a \textbf{successful}
+result, and so is a name that survives a real attempt.
+\srcnote{Our own example: latent \ecfalsiflatent{}, named ``weather and climate'', fired on ``a storm of criticism''.}
+\newpage
+
+% ---- 21 ---- what you can run
+\slidetitle{What you can run with what you have}
+{}
+\begin{center}\small
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}p{42mm}p{92mm}@{}}
+\toprule
+\textbf{You have} & \textbf{You can do} \\
+\midrule
+only a web browser & the worksheet, and step 1 to 5 of the task on Neuronpedia \\
+any computer, no account & the whole toy notebook; the real SAE's weights (\ecparamsmb{} MB) \\
+a free Colab T4 and a free Hugging Face account & the real model: the parent and child test, delta-loss, steering \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{2mm}
+\small
+Code is Apache 2.0 and text is CC BY 4.0.
+\srcnote{}
+\newpage
+
+% ---- 22 ---- glossary
+\renewcommand{\deckpart}{Reference}
+\slidetitle{Glossary}
+{Every term in indigo on the earlier slides, in one place.}
+{\fontsize{6.7}{8.0}\selectfont
+\begin{minipage}[t]{0.485\textwidth}\raggedright
+\textbf{Direction.} A vector in the space of activations. Concepts are stored as directions.\\[0.6mm]
+\textbf{Superposition.} Storing more concepts than dimensions by letting directions overlap a little.\\[0.6mm]
+\textbf{Sparse autoencoder (SAE).} A model trained to rewrite an activation as a sum of a few dictionary directions.\\[0.6mm]
+\textbf{Latent.} One entry of the SAE's dictionary. It fires when its activation is above zero (or above its threshold).\\[0.6mm]
+\textbf{Encoder, decoder.} A latent's detecting direction and its writing direction.\\[0.6mm]
+\textbf{Top-activation dashboard.} The list of inputs on which a latent fires most strongly.\\[0.6mm]
+\textbf{Auto-interp.} Naming a latent automatically by giving its dashboard to a language model.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}\raggedright
+\textbf{$L_0$.} The average number of latents active per input.\\[0.6mm]
+\textbf{Shrinkage.} The reduction of a latent's activation caused by the sparsity price $\lambda$.\\[0.6mm]
+\textbf{JumpReLU, top-$k$.} Two SAE designs without shrinkage: a threshold per latent, or keeping only the $k$ largest latents.\\[0.6mm]
+\textbf{Parent, child.} A general concept and a specific one that implies it.\\[0.6mm]
+\textbf{Recall.} Of the inputs that contain a concept, the share on which the latent fires.\\[0.6mm]
+\textbf{Feature absorption.} A parent latent stops firing on some children because the child latents took over its direction.\\[0.6mm]
+\textbf{Matryoshka SAE.} An SAE whose first latents must rebuild the input by themselves.\\[0.6mm]
+\textbf{Hedging.} A latent in a too-small dictionary mixes in related concepts.\\[0.6mm]
+\textbf{Delta-loss.} How much the model's prediction loss rises when the SAE's rebuilt activation replaces the real one.\\[0.6mm]
+\textbf{Steering.} Adding a direction to a model's activations to change what it writes.
+\end{minipage}}
+\srcnote{}
+\newpage
+
+% ---- 23 ---- reading
+\slidetitle{Before and after this lesson}
+{All links were opened on 23 November 2026. Click them in the PDF.}
+{\small
+\textbf{Before (free, interactive, about 30 minutes each)}
+\begin{itemize}\setlength{\itemsep}{0.6mm}
+\item Neuronpedia, a guided tour of Gemma Scope:
+  \href{https://www.neuronpedia.org/gemma-scope}{https://www.neuronpedia.org/gemma-scope}
+\item Google PAIR, \emph{Mapping LLMs with Sparse Autoencoders}:
+  \href{https://pair.withgoogle.com/explorables/sae/}{https://pair.withgoogle.com/explorables/sae/}
+\end{itemize}
+\vspace{1mm}
+\textbf{To go deeper on training SAEs}
+\begin{itemize}\setlength{\itemsep}{0.6mm}
+\item ARENA, section 1.5.4, \emph{Toy Models of Superposition and Sparse Autoencoders}:\\
+  \href{https://learn.arena.education/chapter1_transformer_interp/34_superposition/}{https://learn.arena.education/chapter1\_transformer\_interp/34\_superposition/}
+\end{itemize}
+\vspace{1mm}
+\textbf{The research this lesson teaches}
+\begin{itemize}\setlength{\itemsep}{0.6mm}
+\item Chanin et al., \emph{A is for Absorption}, NeurIPS 2025:
+  \href{https://arxiv.org/abs/2409.14507}{arXiv:2409.14507}
+\item Bussmann et al., \emph{Matryoshka SAEs}, ICML 2025:
+  \href{https://arxiv.org/abs/2503.17547}{arXiv:2503.17547}
+  \quad Chanin et al., \emph{Feature Hedging}: \href{https://arxiv.org/abs/2505.11756}{arXiv:2505.11756}
+\item Karvonen et al., \emph{SAEBench}, ICML 2025:
+  \href{https://arxiv.org/abs/2503.09532}{arXiv:2503.09532}
+\end{itemize}}
+\srcnote{NeurIPS 2026 Education Track.
+Toky Iriana Rajaofera and Maharavosoaniaina Mari-Mar Rakotonirainy, AIMS South Africa}
+\newpage
+
+\end{document}

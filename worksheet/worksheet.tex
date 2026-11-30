@@ -1,0 +1,325 @@
+% Pen-and-paper worksheet for "Feature Absorption" (NeurIPS 2026
+% Education Track). A complete no-computer session: packing, shrinkage,
+% the absorption incentive, dashboard falsification on paper, steering
+% arithmetic. The answer key is compiled SEPARATELY so the learner copy
+% never carries it:
+%   pdflatex worksheet.tex                                  -> worksheet.pdf
+%   pdflatex -jobname=worksheet-key "\def\WithKey{}\input{worksheet.tex}"
+%                                                    -> worksheet-key.pdf
+% Content licence CC BY 4.0.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{amssymb}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcommand{\blank}[1]{\underline{\hspace{#1}}}
+% blank working space under a question, for the learner's answer
+\newcommand{\work}[1]{\par\vspace{#1}}
+
+\begin{document}
+
+{\Large\bfseries A latent that lies: feature absorption on paper}\\[1mm]
+{\large Why a clean-looking SAE latent can be an unreliable classifier}\\[2mm]
+{\small A complete no-computer session ($\sim$60-75 min). Companion to the
+\texttt{absorption\_toy} and \texttt{absorption\_gemmascope} notebooks.
+Calculators optional; every number is chosen to work by hand.}
+
+\section*{A. Packing features into too few dimensions (10 min)}
+
+A model must represent $m = 24$ features in $d = 16$ dimensions.
+
+\begin{enumerate}
+\item[A1.] Orthogonality is impossible ($24 > 16$), but random directions are
+      nearly orthogonal. For two independent random unit vectors in
+      $\mathbb{R}^{16}$, $\cos\theta$ is positive or negative with equal
+      chance, and its typical size (root mean square) is
+      $1/\sqrt{16} = 0.25$. A feature is read off the residual vector by
+      projecting onto its direction, while 3 \emph{other} features
+      (magnitude 1) are co-active, so the reading picks up three such
+      cosines. How large is the interference (a) if all three cosines have
+      the typical size and the same sign, and (b) typically, when their
+      signs are random? \blank{2.6cm} / \blank{2.6cm}
+      \work{12mm}
+\item[A2.] In one sentence: why does \emph{sparsity} (few features co-active)
+      make this packing tolerable, and what property of a single neuron do
+      we lose? \blank{9cm}
+      \work{10mm}
+\end{enumerate}
+
+\section*{B. What the $\ell_1$ penalty does to survivors (10 min)}
+
+On some input, an SAE latent would ideally fire at $a^{\!*} > 0$: its best
+value if there were no penalty. $a^{\!*}$ is set by the input and can be
+small or large. With the sparsity penalty, training instead picks the
+activation $a \ge 0$ ($a$ cannot be negative) that minimises
+$f(a) = (a - a^{\!*})^2 + \lambda\,|a|$. The result depends on how
+$a^{\!*}$ compares with $\lambda/2$.
+
+\begin{enumerate}
+\item[B1.] First case: $a^{\!*} > \lambda/2$. Set $f'(a) = 0$ and solve:
+      the optimum is $a = $ \blank{2.4cm}. (Two lines.)
+      \work{12mm}
+\item[B2.] Now let $a^{\!*}$ be any positive number, not only
+      $a^{\!*} > \lambda/2$. For which values of $a^{\!*}$ is the optimum
+      exactly $0$? (Hint: what does the formula of B1 give when $a^{\!*}$
+      is small, and is that allowed?) \blank{2.8cm}
+      \work{10mm}
+\item[B3.] Compute the optimum value of $a$ for $a^{\!*} = 1$, $\lambda = 0.12$:
+      \blank{1.8cm}. So $\ell_1$ does not just \emph{select} features, it
+      \blank{3.2cm} every one it keeps.
+      \work{8mm}
+\item[B4.] Gemma Scope uses a different rule, called \textbf{JumpReLU}.
+      Each latent has its own threshold $\theta$, learned in training. If
+      the latent's input $z$ is above $\theta$, the output is $z$ itself;
+      otherwise the output is $0$. In one sentence, what does JumpReLU fix
+      relative to B1--B3? \blank{8cm}
+      \work{10mm}
+\end{enumerate}
+
+\newpage
+\section*{C. The absorption incentive (15 min)}
+
+Two feature directions of length 1, at right angles ($v_P \perp v_C$):
+$v_P$ (parent,
+e.g.\ \emph{animal}) and $v_C$ (child, e.g.\ \emph{cat}). The child never
+occurs without the parent, so on a child input the activation vector is
+$x = v_P + v_C$. Below, an SAE rebuilds this $x$ exactly in two ways. What
+differs is the $\ell_1$ cost: $\lambda$ times the sum of the latent
+activations used. Every decoder direction has length 1.
+
+\begin{enumerate}
+\item[C1.] \textbf{Split dictionary}: one latent per true feature. Latent
+      $P$ decodes to $v_P$ and latent $C$ to $v_C$, so rebuilding
+      $x = v_P + v_C$ needs both, each at activation 1.
+      Total $\ell_1$ cost: \blank{1.6cm}
+      \work{8mm}
+\item[C2.] \textbf{Merged child latent}: now latent $C$ does the whole job
+      and latent $P$ stays silent. Latent $C$'s decoder direction points
+      along $v_P + v_C$. A decoder direction must have length 1, so the
+      sum is divided by its own length, the norm
+      $\lVert v_P + v_C \rVert$.
+      \begin{enumerate}\setlength{\itemsep}{0pt}
+      \item[(a)] Sketch $v_P$, $v_C$ and $v_P + v_C$ as a right triangle.
+            How long is the diagonal?
+            $\lVert v_P + v_C \rVert = $ \blank{1.6cm}
+      \item[(b)] The merged latent outputs $a \times$ (its direction),
+            and this must equal $x$ exactly. Its direction has length 1,
+            and $x$ has the length you found in (a). So how large must
+            $a$ be?\newline $a = $ \blank{1.6cm} \qquad
+            $\ell_1$ cost: \blank{1.6cm}
+      \item[(c)] Which way is cheaper, C1 or C2, and by how much?
+            \blank{2.4cm} \ In one sentence, say why, using your
+            triangle. \blank{6cm}
+      \end{enumerate}
+      \work{30mm}
+\item[C3.] Training lowers the cost, so it prefers the merge. But the
+      merge only works if latent $P$ stays silent on child inputs:
+      otherwise the parent part would be rebuilt twice, once by $P$ and
+      once inside the merged $C$. So latent $P$ must fire on ``$P$
+      \emph{except} $C$''. A latent decides when to fire with its encoder
+      weights $w$: it computes $z = w\cdot x$ and outputs $\max(z, 0)$.
+      Try $w = v_P - c\,v_C$, with $c$ a number to choose.
+      \begin{enumerate}\setlength{\itemsep}{0pt}
+      \item[(a)] Input with the parent feature only (an animal that is not
+            a cat, e.g.\ an elephant), $x = v_P$:\newline
+            $z = $ \blank{1.6cm} \ Does latent $P$ fire? \blank{1.4cm}
+      \item[(b)] Input with parent and child features (a cat),
+            $x = v_P + v_C$:\newline
+            $z = $ \blank{1.6cm} \ For which $c$ is latent $P$ silent?
+            \blank{1.6cm}
+      \item[(c)] So what sign does latent $P$'s weight along $v_C$ take?
+            \blank{2.4cm}
+      \end{enumerate}
+      \work{14mm}
+\item[C4.] The broken latent is the \textbf{parent}, not the child. Explain in
+      one sentence why its \emph{top-activation dashboard} still looks
+      perfectly clean. \blank{9cm}
+      \work{12mm}
+\end{enumerate}
+
+\newpage
+\section*{D. Falsify a dashboard, on paper (20 min)}
+
+\emph{Every number in this section is synthetic, chosen to make the
+mechanism visible on paper. The same latent pair is tested against the
+real model in the notebook, where the outcome is measured, not assumed;
+it may go the other way.}
+
+Below is the (constructed) dashboard of latent $L$ from a 16k-latent SAE:
+its five highest-activating snippets on a large corpus, peak token in
+\textbf{bold}. If $L$ is an ``animal'' latent, it plays the role of the
+parent latent $P$ of section C.
+
+\begin{center}\small
+\begin{tabular}{rl}
+\toprule
+act & snippet \\
+\midrule
+141.2 & ``\ldots the \textbf{elephant} herd crossed the river at dawn\ldots'' \\
+133.7 & ``\ldots a lone \textbf{wolf} howled somewhere in the hills\ldots'' \\
+129.9 & ``\ldots keeps goats, \textbf{chickens} and a donkey\ldots'' \\
+121.4 & ``\ldots \textbf{dolphins} were leaping beside the ferry\ldots'' \\
+118.8 & ``\ldots a \textbf{giraffe} bent over the fence\ldots'' \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{enumerate}
+\item[D1.] Write the obvious interpretation hypothesis as a falsifiable
+      sentence: ``latent $L$ fires on \blank{4.5cm} whenever
+      \blank{4.5cm}''.
+\item[D2.] You may test THREE new sentences. Tick the three that best
+      \emph{attack} the hypothesis (not confirm it), and say what each one
+      tests:
+      \begin{itemize}
+      \item[$\square$] (i) ``The zebra grazed by the acacia.''
+      \item[$\square$] (ii) ``The cat curled up on the windowsill.''
+      \item[$\square$] (iii) ``The committee approved the budget.''
+      \item[$\square$] (iv) ``He bought a stuffed toy lion for the baby.''
+      \item[$\square$] (v) ``Python is a popular programming language.''
+      \item[$\square$] (vi) ``A rhino is heavier than a hippo.''
+      \end{itemize}
+      \work{14mm}
+\item[D3.] The lab hands you these activations:
+      zebra 127, \textbf{cat 0}, budget 0, toy lion 96, Python 88, rhino 122.
+      Which single result \emph{falsifies} the D1 hypothesis, and which
+      failure mode from section C is the natural suspect? \blank{7cm}
+      If that suspect is right, which latent fires on the cat instead,
+      and where did the ``animal'' information go? \blank{7cm}
+      \work{12mm}
+\item[D4.] Rewrite the hypothesis to survive all six measurements.
+      \blank{11cm}
+      \work{12mm}
+\item[D5.] In one sentence: why could no dashboard, however many snippets,
+      have revealed the cat result? \blank{9cm}
+      \work{12mm}
+\end{enumerate}
+
+\newpage
+\section*{E. Steering arithmetic (10 min)}
+
+Latent 8484 (``cooking'') has maximum observed activation
+$a_{\max} = 327$; its decoder row $d_i$ is unit-norm. Steering adds
+$\alpha \, a_{\max} \, d_i$ to the layer-9 residual stream. Here
+$a_{\max}$ is the highest activation the latent reaches on the corpus
+(the top value of its dashboard, like the 141.2 in section D), and
+$\alpha$ is the steering strength you choose, counted in units of
+$a_{\max}$: $\alpha = 1$ pushes as hard as the latent's own strongest
+natural firing.
+
+\begin{enumerate}
+\item[E1.] At $\alpha = 5$, what is the Euclidean norm of the added vector?
+      \blank{2.2cm}
+      \work{12mm}
+\item[E2.] A colleague reuses ``$\alpha = 5$ worked for cooking'' on a latent
+      whose $a_{\max}$ is 40. What norm do they inject, and why is quoting
+      \emph{raw} $\alpha$ without $a_{\max}$ units not transferable?
+      \blank{6.5cm}
+      \work{14mm}
+\item[E3.] Each latent has two vectors. The \textbf{encoder row}
+      decides \emph{when} the latent fires; the \textbf{decoder row}
+      $d_i$ is \emph{what} it adds to the model. In C3, were they the same
+      for the parent latent?\newline
+      (a) What is the encoder row good for? \blank{6cm}\newline
+      (b) Why do we steer with $d_i$ and not with the encoder row?\newline
+      \blank{14cm}
+      \work{14mm}
+\end{enumerate}
+
+\ifdefined\WithKey
+\newpage
+\section*{Answer key (facilitator copy, compiled separately, never
+bound into the learner PDF)}
+
+\textbf{A1.} (a) Same sign: the three terms add,
+$3 \times 0.25 = 0.75$. (b) Random signs: they partly cancel; independent
+zero-mean terms add in squares, so $\sqrt{3 \times 0.25^2} = \sqrt{3}/4
+\approx 0.43$. Either way the interference is about half the signal (1):
+projection is noisy in 16 dimensions. (a) is not the true maximum: a pair
+of directions can overlap by up to 1, but random ones rarely do. (Side
+note for the facilitator: the average of $|\cos\theta|$ is $0.20$,
+slightly less than the root mean square $0.25$; both measure the same
+overlap.)
+\textbf{A2.} Sparsity makes co-activation rare, so expected interference is
+small; we lose one-neuron-one-concept readability (a neuron is a
+coordinate, not a concept).
+
+\textbf{B1.} $f'(a) = 2(a - a^{\!*}) + \lambda = 0 \Rightarrow
+a = a^{\!*} - \lambda/2$ (positive in this case, so allowed).
+\textbf{B2.} $a^{\!*} \le \lambda/2$: every $a^{\!*}$ at or below
+$\lambda/2$, not only $a^{\!*} = \lambda/2$. There the B1 formula would
+give $a < 0$, which is not allowed; $f'(a) > 0$ on $a \ge 0$, so $f$ is
+smallest at $a = 0$. Both cases together:
+$a = \max(a^{\!*} - \lambda/2,\, 0)$.
+\textbf{B3.} $1 - 0.06 = 0.94$; \emph{shrinks}.
+\textbf{B4.} A trained hard threshold gates small $z$ to zero but passes
+survivors \emph{unshrunk} (no $\lambda/2$ bias on kept activations).
+
+\textbf{C1.} $\lambda\,(1 + 1) = 2\lambda$.
+\textbf{C2.} (a) $\sqrt{1^2 + 1^2} = \sqrt{2}$ (Pythagoras).
+(b) $a = \sqrt{2}$, the length of $x$ (check:
+$\sqrt2\cdot(v_C+v_P)/\sqrt2 = v_C + v_P$);
+cost $\sqrt{2}\,\lambda \approx 1.41\lambda$.
+(c) C2, by $\lambda\,(2 - \sqrt{2}) \approx 0.59\lambda$ on every child
+input. The $\ell_1$ cost adds up activations: C1 pays for the two sides
+of the triangle ($1 + 1$), C2 pays for the diagonal ($\sqrt{2}$), and the
+diagonal is shorter than the two sides together.
+\textbf{C3.} (a) $z = w\cdot v_P = 1 > 0$: it fires. (b)
+$z = w\cdot(v_P + v_C) = 1 - c$; silent when $c \ge 1$. (c) Negative: a
+\emph{negative} weight along the child direction implements ``$P$ and
+not $C$'' under ReLU (a trained encoder also has a bias $b$, which does
+not change the argument).
+\textbf{C4.} A dashboard lists only the inputs where the latent fires
+\emph{most}. The parent latent fails by staying \emph{silent} on child
+inputs (cats), and a silence produces no activation, so no cat can ever
+reach its top list: every snippet shown is a genuine parent case, and the
+dashboard looks clean. Only a check against ground truth exposes the hole:
+take inputs known to contain the parent feature (labelled data or a
+probe) and list those on which the latent stays silent.
+
+\textbf{D1.} ``fires on \emph{animal words} whenever \emph{a (real) animal
+is mentioned}''.
+\textbf{D2.} (ii) common animal conspicuously absent from the dashboard
+(absorption suspect); (iii) no-animal control (does it fire on anything?);
+(iv) \emph{toy} lion: concept absent, surface form present (or (v):
+`Python' as animal-word-not-animal). (i)/(vi) mostly \emph{confirm}.
+\textbf{D3.} Cat $= 0$ falsifies D1: a cat is an animal, so an animal
+latent should fire, and $L$ stays silent. The natural suspect is
+absorption. A dedicated ``cat'' latent (the child $C$) fires on the cat
+instead, and its decoder direction already contains the animal part
+($v_P + v_C$, as in C2), so the animal information is not lost: the
+activation is still rebuilt correctly. $L$ is switched off on cats by its
+negative weight along the cat direction (C3). Only $L$'s label is wrong.
+\textbf{D4.} E.g.\ ``fires on animal nouns \emph{except those with their
+own dedicated latent (at least: cat)}, and also on animal-typical surface
+forms (toy lion 96, Python 88), so it is a lexical animal-word detector
+with child-absorption holes, not an `is-an-animal' classifier.''
+\textbf{D5.} Because the failure is a \emph{silence}, and dashboards
+contain only firings (C4 again, now stated by the learner).
+
+\textbf{E1.} $\lVert \alpha\, a_{\max} d_i \rVert = 5 \times 327 \times 1
+= 1635$.
+\textbf{E2.} $5 \times 40 = 200$, an $8\times$ smaller push. Raw
+$\alpha$ is meaningless across latents because activation scales (and
+JumpReLU thresholds) differ by an order of magnitude; units of $a_{\max}$
+make $\alpha$ comparable.
+\textbf{E3.} No: in C3 the parent's encoder was $v_P - c\,v_C$, its
+decoder $v_P$. (a) The encoder row is a \emph{detector}: it makes the
+latent fire on this feature and stay silent on the thousands of
+overlapping others, so it contains corrections against them (like the
+$-c\,v_C$). (b) Steering must write the concept itself, which is $d_i$;
+the encoder row would add only part of the concept and also push against
+unrelated features.
+
+\vspace{3mm}
+{\small Content CC BY 4.0. Companion notebooks and measured numbers:
+see README.md in this ZIP.}
+\fi
+
+\end{document}
