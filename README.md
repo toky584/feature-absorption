@@ -107,7 +107,6 @@ its limits, and the falsification protocol.
 | `worksheet/worksheet.pdf` | pen-and-paper session, learner copy (source: `worksheet.tex`) |
 | `worksheet/worksheet-key.pdf` | the facilitator answer key, compiled separately so it is never bound into the learner copy |
 | `slides/slides.pdf` | 23-slide deck, revised after review: one idea per slide, drawn pictures of the mechanism, a glossary and clickable reading links (source: `slides.tex`; its numbers come from the generated `slide-data.tex`) |
-| `slides/speaker-notes.md` | what to say on each slide, with timings for a 20-minute and a 40-minute lecture |
 | `LICENSE`, `LICENSE-CONTENT` | Apache 2.0 (code) and CC BY 4.0 (content) |
 
 ## absorb.py is for reading; these are for using
